@@ -139,6 +139,38 @@ def transform_to_silver():
     print('done')
 
 
+def load_gold():
+    try:
+        print('Started processing gold layer')
+
+        query = """
+            SELECT
+                "userId",
+                customer_name,
+                email,
+                country,
+                COUNT(DISTINCT cart_id) AS total_carts,
+                SUM(product_quantity) AS total_items_purchased,
+                ROUND(SUM(product_total)::numeric, 2) AS total_spent,
+                ROUND(AVG(product_total)::numeric, 2) AS avg_item_spent
+            FROM silver_layer.cart_user_enriched
+            GROUP BY "userId", customer_name, email, country
+            ORDER BY total_spent DESC
+        """
+
+        gold_df = loader.read_df(query=query)
+
+        print(gold_df.head(3))
+
+        loader.write_to_db(data_df=gold_df, table_name='customer_spend_summary'
+                        ,mode='replace',schema='gold_layer')
+        print('Successfully saved customer_spend_summary to gold_layer')
+
+    except Exception as err:
+        print(f'Failed loading gold layer with Error : {err}')
+        raise
+
+
 if __name__ == '__main__':
     run_module = sys.argv[1]
     if run_module == 'cust':
@@ -147,3 +179,5 @@ if __name__ == '__main__':
         load_cart_sales()
     elif run_module == 'enrich':
         transform_to_silver()
+    elif run_module == 'gold':
+        load_gold()

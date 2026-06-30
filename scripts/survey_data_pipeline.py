@@ -55,9 +55,42 @@ def load_silver_data():
     except Exception as err:
         print(f'Failed processing silver data with Error : {err}')
 
+def load_gold_data():
+    try:
+        print("Started processing gold data")
+
+        query = """
+            SELECT
+                industry,
+                COUNT(*) AS respondent_count,
+                ROUND(AVG(annual_salary)::numeric, 2) AS avg_annual_salary,
+                MIN(annual_salary) AS min_annual_salary,
+                MAX(annual_salary) AS max_annual_salary
+            FROM silver_layer.survey_data_transformed
+            WHERE industry IS NOT NULL
+              AND annual_salary BETWEEN 1000 AND 1000000
+            GROUP BY industry
+            ORDER BY avg_annual_salary DESC
+        """
+
+        df = loader.read_df(query=query)
+
+        print(df.head(3))
+
+        loader.write_to_db(data_df=df, table_name='salary_by_industry_summary'
+                        ,mode='replace',schema='gold_layer')
+
+        print("Done processing gold data")
+    except Exception as err:
+        print(f'Failed processing gold data with Error : {err}')
+        raise
+
+
 if __name__ == '__main__':
     run_module = sys.argv[1]
     if run_module == '1':
         load_bronze()
     elif run_module == '2':
         load_silver_data()
+    elif run_module == '3':
+        load_gold_data()
